@@ -38,8 +38,17 @@ export function useSummary(month: string) {
   })
 }
 
-export function useCreateExpense(month: string) {
+function useInvalidateMonth(month: string) {
   const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.expenses(month) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.summary(month) }),
+    ])
+}
+
+export function useCreateExpense(month: string) {
+  const invalidateMonth = useInvalidateMonth(month)
   return useMutation({
     mutationFn: (payload: ExpensePayload) =>
       apiRequest<ExpenseDto>('/api/expenses', {
@@ -47,10 +56,34 @@ export function useCreateExpense(month: string) {
         body: JSON.stringify(payload),
       }),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.expenses(month) }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.summary(month) }),
-      ])
+      await invalidateMonth()
+    },
+  })
+}
+
+export function useUpdateExpense(month: string) {
+  const invalidateMonth = useInvalidateMonth(month)
+  return useMutation({
+    mutationFn: ({ id, ...payload }: ExpensePayload & { id: number }) =>
+      apiRequest<ExpenseDto>(`/api/expenses/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async () => {
+      await invalidateMonth()
+    },
+  })
+}
+
+export function useDeleteExpense(month: string) {
+  const invalidateMonth = useInvalidateMonth(month)
+  return useMutation({
+    mutationFn: (id: number) =>
+      apiRequest<void>(`/api/expenses/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: async () => {
+      await invalidateMonth()
     },
   })
 }

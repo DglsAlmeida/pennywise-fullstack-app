@@ -27,6 +27,127 @@ public class ExpenseApiTests
         TopCategoryResponse? TopCategory,
         List<CategoryTotalResponse> Categories);
 
+    [Fact(DisplayName = "PW-35 PUT expenses updates an existing expense and returns 200 with the updated expense")]
+    public async Task PutExpense_UpdatesExpense()
+    {
+        using var host = new TestHost();
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        var target = rows!.Single(r => r.Description == "Trader Joe's Market");
+
+        var response = await host.Client.PutAsJsonAsync($"/api/expenses/{target.Id}", new
+        {
+            description = "  Trader Joe's Market & Kitchen  ",
+            category = "Dining",
+            date = "2026-12-18",
+            amount = 99.95m,
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var updated = await response.Content.ReadFromJsonAsync<ExpenseResponse>();
+        Assert.NotNull(updated);
+        Assert.Equal(target.Id, updated!.Id);
+        Assert.Equal("Trader Joe's Market & Kitchen", updated.Description);
+        Assert.Equal("Dining", updated.Category);
+        Assert.Equal(new DateOnly(2026, 12, 18), updated.Date);
+        Assert.Equal(99.95m, updated.Amount);
+
+        var afterRows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        Assert.Equal(2, afterRows!.Count);
+        var reloaded = afterRows!.Single(r => r.Id == target.Id);
+        Assert.Equal("Trader Joe's Market & Kitchen", reloaded.Description);
+        Assert.Equal(99.95m, reloaded.Amount);
+
+        var summary = await host.Client.GetFromJsonAsync<SummaryResponse>("/api/expenses/summary?month=2026-12");
+        Assert.Equal(1349.95m, summary!.TotalSpent);
+        Assert.Equal(2, summary.TransactionCount);
+    }
+
+    [Fact(DisplayName = "PW-36 DELETE expenses removes an existing expense and returns 204")]
+    public async Task DeleteExpense_RemovesExpense()
+    {
+        using var host = new TestHost();
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        var target = rows!.Single(r => r.Description == "Trader Joe's Market");
+
+        var response = await host.Client.DeleteAsync($"/api/expenses/{target.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(0, (await response.Content.ReadAsByteArrayAsync()).Length);
+
+        var afterRows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        var remaining = Assert.Single(afterRows!);
+        Assert.NotEqual(target.Id, remaining.Id);
+
+        var summary = await host.Client.GetFromJsonAsync<SummaryResponse>("/api/expenses/summary?month=2026-12");
+        Assert.Equal(1250m, summary!.TotalSpent);
+        Assert.Equal(1, summary.TransactionCount);
+    }
+
+    [Fact(DisplayName = "PW-37 PUT and DELETE return 404 ProblemDetails for an unknown expense id")]
+    public async Task UpdateOrDeleteMissingExpense_Returns404ProblemDetails()
+    {
+        using var host = new TestHost();
+
+        var putResponse = await host.Client.PutAsJsonAsync("/api/expenses/99999", new
+        {
+            description = "Ghost",
+            category = "Groceries",
+            date = "2026-12-20",
+            amount = 10m,
+        });
+        Assert.Equal(HttpStatusCode.NotFound, putResponse.StatusCode);
+        Assert.Contains("application/problem+json", putResponse.Content.Headers.ContentType?.ToString());
+        var putBody = await putResponse.Content.ReadAsStringAsync();
+        Assert.Contains("Expense not found", putBody);
+
+        var deleteResponse = await host.Client.DeleteAsync("/api/expenses/99999");
+        Assert.Equal(HttpStatusCode.NotFound, deleteResponse.StatusCode);
+        Assert.Contains("application/problem+json", deleteResponse.Content.Headers.ContentType?.ToString());
+        var deleteBody = await deleteResponse.Content.ReadAsStringAsync();
+        Assert.Contains("Expense not found", deleteBody);
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        Assert.Equal(2, rows!.Count);
+    }
+
+    [Fact(DisplayName = "PW-38 PUT rejects invalid changes with 400 ProblemDetails and leaves the row unchanged")]
+    public async Task PutExpense_RejectsInvalidInput()
+    {
+        using var host = new TestHost();
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        var target = rows!.Single(r => r.Description == "Trader Joe's Market");
+
+        var invalidCases = new (object Payload, string Field, string Message)[]
+        {
+            (new { description = "", category = "Groceries", date = "2026-12-18", amount = 10m }, "description", "Description must be 1 to 120 characters"),
+            (new { description = new string('x', 121), category = "Groceries", date = "2026-12-18", amount = 10m }, "description", "Description must be 1 to 120 characters"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-18", amount = 0m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-18", amount = 12.345m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-02-30", amount = 10m }, "date", "Date must be a valid calendar date"),
+            (new { description = "Lunch", category = "Unknown", date = "2026-12-18", amount = 10m }, "category", "Category must be one of the five allowed categories"),
+        };
+
+        foreach (var invalid in invalidCases)
+        {
+            var response = await host.Client.PutAsJsonAsync($"/api/expenses/{target.Id}", invalid.Payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("application/problem+json", response.Content.Headers.ContentType?.ToString());
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains(invalid.Message, body);
+            Assert.Contains($"\"{invalid.Field}\"", body);
+        }
+
+        var afterRows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        Assert.Equal(2, afterRows!.Count);
+        var reloaded = afterRows!.Single(r => r.Id == target.Id);
+        Assert.Equal("Trader Joe's Market", reloaded.Description);
+        Assert.Equal("Groceries", reloaded.Category);
+        Assert.Equal(new DateOnly(2026, 12, 22), reloaded.Date);
+        Assert.Equal(84.20m, reloaded.Amount);
+    }
+
     [Fact(DisplayName = "PW-34 POST expenses persists a valid expense and returns 201 with its new id")]
     public async Task PostExpense_CreatesExpense()
     {

@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react'
 import { ApiError } from './api/client'
-import { useCategories, useCreateExpense, useExpenses, useSummary } from './api/queries'
+import {
+  useCategories,
+  useCreateExpense,
+  useExpenses,
+  useSummary,
+  useUpdateExpense,
+} from './api/queries'
 import type { ExpenseDto } from './api/types'
 import { CategoryChart } from './components/CategoryChart'
 import { ExpenseForm } from './components/ExpenseForm'
@@ -16,6 +22,7 @@ function App() {
   const expenses = useExpenses(month)
   const categories = useCategories()
   const createExpense = useCreateExpense(month)
+  const updateExpense = useUpdateExpense(month)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
@@ -27,10 +34,26 @@ function App() {
     setFormOpen(true)
   }
 
+  const openEditForm = (expense: ExpenseDto) => {
+    setEditingExpense(expense)
+    setServerErrors({})
+    setFormOpen(true)
+  }
+
   const closeForm = () => {
     setFormOpen(false)
     setEditingExpense(null)
     setServerErrors({})
+  }
+
+  const applyServerErrors = (error: unknown) => {
+    if (error instanceof ApiError && error.errors) {
+      setServerErrors(
+        Object.fromEntries(
+          Object.entries(error.errors).map(([field, messages]) => [field, messages[0] ?? '']),
+        ),
+      )
+    }
   }
 
   const handleCreate = async (values: ExpenseFormValues) => {
@@ -44,13 +67,31 @@ function App() {
       })
       closeForm()
     } catch (error) {
-      if (error instanceof ApiError && error.errors) {
-        setServerErrors(
-          Object.fromEntries(
-            Object.entries(error.errors).map(([field, messages]) => [field, messages[0] ?? '']),
-          ),
-        )
-      }
+      applyServerErrors(error)
+    }
+  }
+
+  const handleUpdate = async (id: number, values: ExpenseFormValues) => {
+    setServerErrors({})
+    try {
+      await updateExpense.mutateAsync({
+        id,
+        description: values.description.trim(),
+        category: values.category,
+        date: values.date,
+        amount: Number(values.amount),
+      })
+      closeForm()
+    } catch (error) {
+      applyServerErrors(error)
+    }
+  }
+
+  const handleSubmit = async (values: ExpenseFormValues) => {
+    if (editingExpense) {
+      await handleUpdate(editingExpense.id, values)
+    } else {
+      await handleCreate(values)
     }
   }
 
@@ -87,16 +128,16 @@ function App() {
                     }
                   : undefined
               }
-              submitting={createExpense.isPending}
+              submitting={createExpense.isPending || updateExpense.isPending}
               serverErrors={serverErrors}
-              onSubmit={handleCreate}
+              onSubmit={handleSubmit}
               onCancel={closeForm}
             />
           ) : null}
 
           <section aria-label="Expense transactions" className="flex flex-col gap-gutter-md">
             {expenses.data ? (
-              <ExpenseTable expenses={expenses.data} />
+              <ExpenseTable expenses={expenses.data} onEdit={openEditForm} />
             ) : expenses.isLoading ? (
               <p role="status" className="font-body text-body-md text-light-on-surface-variant">
                 Loading expenses...

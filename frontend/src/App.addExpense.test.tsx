@@ -36,6 +36,7 @@ const categories = ['Housing', 'Groceries', 'Dining', 'Transit', 'Utilities'].ma
 let rows: Row[] = []
 let nextId = 3
 let postRequests: unknown[] = []
+let putRequests: { id: number; body: unknown }[] = []
 
 function computeSummary() {
   const total = rows.reduce((sum, row) => sum + row.amount, 0)
@@ -79,6 +80,18 @@ const server = setupServer(
     rows = [created, ...rows]
     return HttpResponse.json(created, { status: 201 })
   }),
+  http.put('http://localhost:5080/api/expenses/:id', async ({ params, request }) => {
+    const id = Number(params.id)
+    const body = (await request.json()) as Omit<Row, 'id'>
+    putRequests.push({ id, body })
+    const existing = rows.find((row) => row.id === id)
+    if (!existing) {
+      return HttpResponse.json({ title: 'Expense not found' }, { status: 404 })
+    }
+    const updated: Row = { id, ...body }
+    rows = rows.map((row) => (row.id === id ? updated : row))
+    return HttpResponse.json(updated)
+  }),
 )
 
 beforeAll(() => server.listen())
@@ -86,6 +99,7 @@ beforeEach(() => {
   rows = [...seedRows]
   nextId = 3
   postRequests = []
+  putRequests = []
 })
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
@@ -240,5 +254,81 @@ describe('Add an expense', () => {
     expect(postRequests).toHaveLength(0)
     expect(screen.getByText("Trader Joe's Market")).toBeInTheDocument()
     expect(screen.getByText('Oakwood Apartment Rent')).toBeInTheDocument()
+  })
+})
+
+describe('Edit an expense', () => {
+  it('PW-24 opens the Edit expense panel prefilled with the row values and cancels without saving', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByText("Trader Joe's Market")
+
+    await user.click(screen.getByRole('button', { name: "Edit Trader Joe's Market" }))
+
+    expect(screen.getByRole('heading', { name: 'Edit expense' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveValue("Trader Joe's Market")
+    expect(screen.getByLabelText('Category')).toHaveValue('Groceries')
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-22')
+    expect((screen.getByLabelText('Amount ($)') as HTMLInputElement).value).toBe('84.20')
+    expect(screen.getByRole('button', { name: 'Save entry' })).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Description'))
+    await user.type(screen.getByLabelText('Description'), 'Changed without saving')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('heading', { name: 'Edit expense' })).not.toBeInTheDocument()
+    expect(putRequests).toHaveLength(0)
+    expect(rows.map((row) => row.description)).toEqual([
+      "Trader Joe's Market",
+      'Oakwood Apartment Rent',
+    ])
+  })
+
+  it('PW-25 submits a valid edit through PUT and refreshes the row, cards, and chart', async () => {
+    const user = userEvent.setup()
+    renderApp()
+    await screen.findByText("Trader Joe's Market")
+
+    await user.click(screen.getByRole('button', { name: "Edit Trader Joe's Market" }))
+    await user.clear(screen.getByLabelText('Description'))
+    await user.type(screen.getByLabelText('Description'), 'Corner Market')
+    await user.selectOptions(screen.getByLabelText('Category'), 'Transit')
+    await user.clear(screen.getByLabelText('Date'))
+    await user.type(screen.getByLabelText('Date'), '2026-12-15')
+    await user.clear(screen.getByLabelText('Amount ($)'))
+    await user.type(screen.getByLabelText('Amount ($)'), '100')
+    await user.click(screen.getByRole('button', { name: 'Save entry' }))
+
+    expect(await screen.findByText('Corner Market')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.queryByRole('heading', { name: 'Edit expense' })).not.toBeInTheDocument()
+    })
+    expect(putRequests).toEqual([
+      {
+        id: 1,
+        body: {
+          description: 'Corner Market',
+          category: 'Transit',
+          date: '2026-12-15',
+          amount: 100,
+        },
+      },
+    ])
+    expect(screen.queryByText("Trader Joe's Market")).not.toBeInTheDocument()
+
+    const newRow = screen.getByText('Corner Market').closest('tr')!
+    expect(within(newRow).getByText('Transit')).toBeInTheDocument()
+    expect(within(newRow).getByText('Dec 15, 2026')).toBeInTheDocument()
+    expect(within(newRow).getByText('$100.00')).toBeInTheDocument()
+
+    const summary = screen.getByRole('region', { name: 'Monthly budget summary' })
+    expect(await within(summary).findByText('$1,350.00')).toBeInTheDocument()
+    expect(within(summary).getByText('45% of $3,000.00 monthly cap')).toBeInTheDocument()
+
+    const chart = screen.getByRole('region', { name: 'Expense categories breakdown' })
+    expect(await within(chart).findByText('Transit')).toBeInTheDocument()
+    expect(within(chart).queryByText('Groceries')).not.toBeInTheDocument()
+    expect(within(chart).getByText('$100.00 (7%)')).toBeInTheDocument()
+    expect(within(chart).getByText('2 categories')).toBeInTheDocument()
   })
 })

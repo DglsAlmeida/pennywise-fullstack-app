@@ -3,9 +3,10 @@ import { formatCurrency, formatDate, toCents } from '../lib/format'
 
 type ExpenseTableProps = {
   expenses: ExpenseDto[]
+  onEdit: (expense: ExpenseDto) => void
 }
 
-export function ExpenseTable({ expenses }: ExpenseTableProps) {
+export function ExpenseTable({ expenses, onEdit }: ExpenseTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant">
       <table className="w-full text-left border-collapse">
@@ -72,6 +73,7 @@ export function ExpenseTable({ expenses }: ExpenseTableProps) {
                   <button
                     type="button"
                     aria-label={`Edit ${expense.description}`}
+                    onClick={() => onEdit(expense)}
                     className="inline-flex items-center justify-center w-8 h-8 rounded-md text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
