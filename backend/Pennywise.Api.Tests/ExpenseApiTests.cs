@@ -73,7 +73,7 @@ public class ExpenseApiTests
 
         var response = await host.Client.DeleteAsync($"/api/expenses/{target.Id}");
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Equal(0, (await response.Content.ReadAsByteArrayAsync()).Length);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
 
         var afterRows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
         var remaining = Assert.Single(afterRows!);
