@@ -27,6 +27,31 @@ public static class ExpenseEndpoints
             return Results.Ok(expenses.Select(e => e.ToDto()).ToList());
         });
 
+        app.MapPost("/api/expenses", async (ExpenseInput input, PennywiseDbContext db) =>
+        {
+            var categories = (await db.Categories.AsNoTracking().Select(c => c.Name).ToListAsync())
+                .ToHashSet(StringComparer.Ordinal);
+            var errors = ExpenseRules.Validate(input, categories);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            ExpenseRules.TryParseDate(input.Date, out var date);
+            var expense = new Expense
+            {
+                Description = input.Description!.Trim(),
+                Category = input.Category!,
+                Date = date,
+                AmountCents = (int)(input.Amount!.Value * 100m),
+            };
+
+            db.Expenses.Add(expense);
+            await db.SaveChangesAsync();
+
+            return Results.Created($"/api/expenses/{expense.Id}", expense.ToDto());
+        });
+
         app.MapGet("/api/expenses/summary", async (string? month, PennywiseDbContext db) =>
         {
             if (!MonthKey.TryParse(month, out var monthKey, out var monthStart))

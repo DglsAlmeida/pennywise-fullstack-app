@@ -1,6 +1,13 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { apiGet } from './client'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiGet, apiRequest } from './client'
 import type { CategoryDto, ExpenseDto, SummaryDto } from './types'
+
+export type ExpensePayload = {
+  description: string
+  category: string
+  date: string
+  amount: number
+}
 
 export const queryKeys = {
   categories: ['categories'] as const,
@@ -28,5 +35,22 @@ export function useSummary(month: string) {
     queryKey: queryKeys.summary(month),
     queryFn: () => apiGet<SummaryDto>(`/api/expenses/summary?month=${encodeURIComponent(month)}`),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useCreateExpense(month: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: ExpensePayload) =>
+      apiRequest<ExpenseDto>('/api/expenses', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.expenses(month) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.summary(month) }),
+      ])
+    },
   })
 }

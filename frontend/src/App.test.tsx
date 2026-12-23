@@ -40,6 +40,15 @@ const expenses = [
 ]
 
 const server = setupServer(
+  http.get('http://localhost:5080/api/categories', () =>
+    HttpResponse.json([
+      { name: 'Housing', color: '#7B4400' },
+      { name: 'Groceries', color: '#37675A' },
+      { name: 'Dining', color: '#005878' },
+      { name: 'Transit', color: '#857466' },
+      { name: 'Utilities', color: '#C88138' },
+    ]),
+  ),
   http.get('http://localhost:5080/api/expenses/summary', ({ request }) => {
     summaryMonth = new URL(request.url).searchParams.get('month')
     return HttpResponse.json(summary)

@@ -27,6 +27,98 @@ public class ExpenseApiTests
         TopCategoryResponse? TopCategory,
         List<CategoryTotalResponse> Categories);
 
+    [Fact(DisplayName = "PW-34 POST expenses persists a valid expense and returns 201 with its new id")]
+    public async Task PostExpense_CreatesExpense()
+    {
+        using var host = new TestHost();
+
+        var response = await host.Client.PostAsJsonAsync("/api/expenses", new
+        {
+            description = "Blue Bottle Coffee",
+            category = "Dining",
+            date = "2026-12-20",
+            amount = 14.50m,
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<ExpenseResponse>();
+        Assert.NotNull(created);
+        Assert.True(created!.Id > 0);
+        Assert.Equal("Blue Bottle Coffee", created.Description);
+        Assert.Equal("Dining", created.Category);
+        Assert.Equal(new DateOnly(2026, 12, 20), created.Date);
+        Assert.Equal(14.50m, created.Amount);
+        Assert.Equal($"/api/expenses/{created.Id}", response.Headers.Location?.ToString());
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        Assert.NotNull(rows);
+        Assert.Equal(3, rows!.Count);
+        Assert.Contains(rows!, r => r.Id == created.Id && r.Description == "Blue Bottle Coffee");
+    }
+
+    [Fact(DisplayName = "PW-38 POST rejects invalid expenses with 400 ProblemDetails and persists nothing")]
+    public async Task PostExpense_RejectsInvalidInput()
+    {
+        using var host = new TestHost();
+
+        var invalidCases = new (object Payload, string Field, string Message)[]
+        {
+            (new { description = "", category = "Groceries", date = "2026-12-20", amount = 10m }, "description", "Description must be 1 to 120 characters"),
+            (new { description = "   ", category = "Groceries", date = "2026-12-20", amount = 10m }, "description", "Description must be 1 to 120 characters"),
+            (new { description = new string('x', 121), category = "Groceries", date = "2026-12-20", amount = 10m }, "description", "Description must be 1 to 120 characters"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-20", amount = 0m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-20", amount = -5m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-20", amount = 1_000_000.01m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-20", amount = 12.345m }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-12-20", amount = (decimal?)null }, "amount", "Amount must be between 0.01 and 1,000,000 with at most 2 decimals"),
+            (new { description = "Lunch", category = "Groceries", date = "2026-02-30", amount = 10m }, "date", "Date must be a valid calendar date"),
+            (new { description = "Lunch", category = "Groceries", date = (string?)null, amount = 10m }, "date", "Date must be a valid calendar date"),
+            (new { description = "Lunch", category = "Unknown", date = "2026-12-20", amount = 10m }, "category", "Category must be one of the five allowed categories"),
+            (new { description = "Lunch", category = (string?)null, date = "2026-12-20", amount = 10m }, "category", "Category must be one of the five allowed categories"),
+        };
+
+        foreach (var invalid in invalidCases)
+        {
+            var response = await host.Client.PostAsJsonAsync("/api/expenses", invalid.Payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("application/problem+json", response.Content.Headers.ContentType?.ToString());
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.Contains(invalid.Message, body);
+            Assert.Contains($"\"{invalid.Field}\"", body);
+        }
+
+        var rows = await host.Client.GetFromJsonAsync<List<ExpenseResponse>>("/api/expenses?month=2026-12");
+        Assert.Equal(2, rows!.Count);
+    }
+
+    [Fact(DisplayName = "PW-34 POST accepts the boundary amounts 0.01 and 1,000,000")]
+    public async Task PostExpense_AcceptsBoundaryAmounts()
+    {
+        using var host = new TestHost();
+
+        var low = await host.Client.PostAsJsonAsync("/api/expenses", new
+        {
+            description = "Penny",
+            category = "Groceries",
+            date = "2026-12-10",
+            amount = 0.01m,
+        });
+        Assert.Equal(HttpStatusCode.Created, low.StatusCode);
+        var lowCreated = await low.Content.ReadFromJsonAsync<ExpenseResponse>();
+        Assert.Equal(0.01m, lowCreated!.Amount);
+
+        var high = await host.Client.PostAsJsonAsync("/api/expenses", new
+        {
+            description = "Big ticket",
+            category = "Housing",
+            date = "2026-12-11",
+            amount = 1_000_000m,
+        });
+        Assert.Equal(HttpStatusCode.Created, high.StatusCode);
+        var highCreated = await high.Content.ReadFromJsonAsync<ExpenseResponse>();
+        Assert.Equal(1_000_000m, highCreated!.Amount);
+    }
+
     [Fact(DisplayName = "PW-33 GET expenses returns the month rows with id, description, category, date and amount")]
     public async Task GetExpenses_ReturnsMonthRows()
     {
