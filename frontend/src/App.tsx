@@ -10,13 +10,23 @@ import {
 } from './api/queries'
 import type { ExpenseDto } from './api/types'
 import { CategoryChart } from './components/CategoryChart'
+import { EmptyState } from './components/EmptyState'
 import { ErrorBanner } from './components/ErrorBanner'
 import { ExpenseForm } from './components/ExpenseForm'
 import { ExpenseTable } from './components/ExpenseTable'
 import { Header } from './components/Header'
+import { LedgerToolbar } from './components/LedgerToolbar'
 import { SummaryCards } from './components/SummaryCards'
 import { monthKeyLocal } from './lib/format'
-import type { CategoryName, ExpenseFormValues } from './lib/validation'
+import {
+  defaultSort,
+  filterExpenses,
+  nextSortState,
+  sortExpenses,
+  type SortField,
+  type SortState,
+} from './lib/ledger'
+import { CATEGORY_NAMES, type CategoryName, type ExpenseFormValues } from './lib/validation'
 
 function App() {
   const month = useMemo(() => monthKeyLocal(new Date()), [])
@@ -32,6 +42,32 @@ function App() {
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [sort, setSort] = useState<SortState>(defaultSort)
+
+  const categoryNames =
+    categories.data && categories.data.length > 0
+      ? categories.data.map((category) => category.name)
+      : [...CATEGORY_NAMES]
+
+  const visibleExpenses = useMemo(
+    () =>
+      sortExpenses(
+        filterExpenses(expenses.data ?? [], { query, category: categoryFilter }),
+        sort,
+      ),
+    [expenses.data, query, categoryFilter, sort],
+  )
+
+  const clearFilters = () => {
+    setQuery('')
+    setCategoryFilter('All')
+  }
+
+  const toggleSort = (field: SortField) => {
+    setSort((current) => nextSortState(current, field))
+  }
 
   const retry = () => {
     setActionError(null)
@@ -191,9 +227,18 @@ function App() {
           ) : null}
 
           <section aria-label="Expense transactions" className="flex flex-col gap-gutter-md">
+            <LedgerToolbar
+              categories={categoryNames}
+              query={query}
+              category={categoryFilter}
+              onQueryChange={setQuery}
+              onCategoryChange={setCategoryFilter}
+            />
             {expenses.data ? (
               <ExpenseTable
-                expenses={expenses.data}
+                expenses={visibleExpenses}
+                sort={sort}
+                onSort={toggleSort}
                 onEdit={openEditForm}
                 confirmingId={confirmingId}
                 onDeleteRequest={(id) => {
@@ -202,6 +247,9 @@ function App() {
                 }}
                 onConfirmDelete={handleDelete}
                 onCancelDelete={() => setConfirmingId(null)}
+                emptyState={
+                  visibleExpenses.length === 0 ? <EmptyState onClear={clearFilters} /> : undefined
+                }
               />
             ) : expenses.isLoading ? (
               <p role="status" className="font-body text-body-md text-light-on-surface-variant">

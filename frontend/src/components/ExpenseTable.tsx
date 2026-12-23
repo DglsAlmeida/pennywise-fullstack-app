@@ -1,37 +1,64 @@
+import type { ReactNode } from 'react'
 import type { ExpenseDto } from '../api/types'
 import { formatCurrency, formatDate, toCents } from '../lib/format'
+import type { SortField, SortState } from '../lib/ledger'
 
 type ExpenseTableProps = {
   expenses: ExpenseDto[]
+  sort: SortState
+  onSort: (field: SortField) => void
   onEdit: (expense: ExpenseDto) => void
   confirmingId: number | null
   onDeleteRequest: (id: number) => void
   onConfirmDelete: (id: number) => void
   onCancelDelete: () => void
+  emptyState?: ReactNode
+}
+
+function SortIcon({ field, sort }: { field: SortField; sort: SortState }) {
+  const icon =
+    sort.field !== field ? 'unfold_more' : sort.direction === 'asc' ? 'arrow_upward' : 'arrow_downward'
+  return (
+    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+      {icon}
+    </span>
+  )
 }
 
 export function ExpenseTable({
   expenses,
+  sort,
+  onSort,
   onEdit,
   confirmingId,
   onDeleteRequest,
   onConfirmDelete,
   onCancelDelete,
+  emptyState,
 }: ExpenseTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant">
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
-            <th scope="col" className="px-gutter-lg py-3.5 font-label text-label-md text-light-on-surface-variant">
+            <th
+              scope="col"
+              aria-sort={
+                sort.field === 'date'
+                  ? sort.direction === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              }
+              className="px-gutter-lg py-3.5 font-label text-label-md text-light-on-surface-variant"
+            >
               <button
                 type="button"
+                onClick={() => onSort('date')}
                 className="inline-flex items-center gap-gutter-xs hover:text-light-on-surface focus-visible:outline-none focus-visible:underline"
               >
                 <span>Date</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  unfold_more
-                </span>
+                <SortIcon field="date" sort={sort} />
               </button>
             </th>
             <th scope="col" className="px-gutter-lg py-3.5 font-label text-label-md text-light-on-surface-variant">
@@ -42,16 +69,22 @@ export function ExpenseTable({
             </th>
             <th
               scope="col"
+              aria-sort={
+                sort.field === 'amount'
+                  ? sort.direction === 'asc'
+                    ? 'ascending'
+                    : 'descending'
+                  : 'none'
+              }
               className="px-gutter-lg py-3.5 font-label text-label-md text-light-on-surface-variant text-right"
             >
               <button
                 type="button"
+                onClick={() => onSort('amount')}
                 className="inline-flex items-center justify-end gap-gutter-xs hover:text-light-on-surface focus-visible:outline-none focus-visible:underline"
               >
                 <span>Amount</span>
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  unfold_more
-                </span>
+                <SortIcon field="amount" sort={sort} />
               </button>
             </th>
             <th
@@ -126,6 +159,7 @@ export function ExpenseTable({
           ))}
         </tbody>
       </table>
+      {emptyState}
     </div>
   )
 }
