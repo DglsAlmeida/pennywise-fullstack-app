@@ -3,12 +3,14 @@ import { ApiError } from './api/client'
 import {
   useCategories,
   useCreateExpense,
+  useDeleteExpense,
   useExpenses,
   useSummary,
   useUpdateExpense,
 } from './api/queries'
 import type { ExpenseDto } from './api/types'
 import { CategoryChart } from './components/CategoryChart'
+import { ErrorBanner } from './components/ErrorBanner'
 import { ExpenseForm } from './components/ExpenseForm'
 import { ExpenseTable } from './components/ExpenseTable'
 import { Header } from './components/Header'
@@ -23,10 +25,24 @@ function App() {
   const categories = useCategories()
   const createExpense = useCreateExpense(month)
   const updateExpense = useUpdateExpense(month)
+  const deleteExpense = useDeleteExpense(month)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const retry = () => {
+    setActionError(null)
+    void expenses.refetch()
+    void summary.refetch()
+  }
+
+  const errorMessage = (error: unknown) =>
+    error instanceof Error && error.message
+      ? error.message
+      : 'Something went wrong. Please try again.'
 
   const openCreateForm = () => {
     setEditingExpense(null)
@@ -37,6 +53,8 @@ function App() {
   const openEditForm = (expense: ExpenseDto) => {
     setEditingExpense(expense)
     setServerErrors({})
+    setActionError(null)
+    setConfirmingId(null)
     setFormOpen(true)
   }
 
@@ -73,6 +91,7 @@ function App() {
 
   const handleUpdate = async (id: number, values: ExpenseFormValues) => {
     setServerErrors({})
+    setActionError(null)
     try {
       await updateExpense.mutateAsync({
         id,
@@ -83,7 +102,33 @@ function App() {
       })
       closeForm()
     } catch (error) {
-      applyServerErrors(error)
+      if (error instanceof ApiError && error.status === 404) {
+        closeForm()
+        setActionError(errorMessage(error))
+        void expenses.refetch()
+        void summary.refetch()
+        return
+      }
+      if (error instanceof ApiError && error.errors) {
+        applyServerErrors(error)
+        return
+      }
+      setActionError(errorMessage(error))
+    }
+  }
+
+  const handleDelete = async (id: number) => {
+    setActionError(null)
+    try {
+      await deleteExpense.mutateAsync(id)
+    } catch (error) {
+      setActionError(errorMessage(error))
+      if (error instanceof ApiError && error.status === 404) {
+        void expenses.refetch()
+        void summary.refetch()
+      }
+    } finally {
+      setConfirmingId(null)
     }
   }
 
@@ -101,6 +146,16 @@ function App() {
         <Header month={month} expanded={formOpen} onAdd={openCreateForm} />
 
         <main className="flex flex-col gap-section">
+          {actionError || expenses.isError || summary.isError ? (
+            <ErrorBanner
+              message={
+                actionError ??
+                errorMessage(expenses.error ?? summary.error)
+              }
+              onRetry={retry}
+            />
+          ) : null}
+
           {summary.data ? (
             <>
               <SummaryCards summary={summary.data} />
@@ -137,7 +192,17 @@ function App() {
 
           <section aria-label="Expense transactions" className="flex flex-col gap-gutter-md">
             {expenses.data ? (
-              <ExpenseTable expenses={expenses.data} onEdit={openEditForm} />
+              <ExpenseTable
+                expenses={expenses.data}
+                onEdit={openEditForm}
+                confirmingId={confirmingId}
+                onDeleteRequest={(id) => {
+                  setActionError(null)
+                  setConfirmingId(id)
+                }}
+                onConfirmDelete={handleDelete}
+                onCancelDelete={() => setConfirmingId(null)}
+              />
             ) : expenses.isLoading ? (
               <p role="status" className="font-body text-body-md text-light-on-surface-variant">
                 Loading expenses...
