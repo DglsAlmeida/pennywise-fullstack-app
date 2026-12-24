@@ -9,7 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("Default") ?? "Data Source=pennywise.db";
 builder.Services.AddDbContext<PennywiseDbContext>(options => options.UseSqlite(connectionString));
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod()));
+    policy.SetIsOriginAllowed(origin =>
+            Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && (uri.Host == "localhost" || uri.Host == "127.0.0.1"))
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();

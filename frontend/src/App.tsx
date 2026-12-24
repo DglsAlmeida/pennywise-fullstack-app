@@ -1,14 +1,9 @@
 import { useMemo, useState } from 'react'
 import { ApiError } from './api/client'
-import {
-  useCategories,
-  useCreateExpense,
-  useDeleteExpense,
-  useExpenses,
-  useSummary,
-  useUpdateExpense,
-} from './api/queries'
 import type { ExpenseDto } from './api/types'
+import { useCategories } from './features/categories/queries'
+import { useCreateExpense, useDeleteExpense, useUpdateExpense } from './features/expenses/mutations'
+import { useExpenses, useSummary } from './features/expenses/queries'
 import { CategoryChart } from './components/CategoryChart'
 import { EmptyState } from './components/EmptyState'
 import { ErrorBanner } from './components/ErrorBanner'

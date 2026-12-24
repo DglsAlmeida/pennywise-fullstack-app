@@ -6,6 +6,13 @@ export type ExpenseDto = {
   amount: number
 }
 
+export type ExpensePayload = {
+  description: string
+  category: string
+  date: string
+  amount: number
+}
+
 export type CategoryDto = {
   name: string
   color: string
