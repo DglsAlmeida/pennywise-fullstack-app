@@ -52,6 +52,35 @@ public class SummaryServiceTests
             });
     }
 
+    [Fact(DisplayName = "PW-39 summary handles a month total above int.MaxValue cents")]
+    public void Summary_TotalAboveIntRangeDoesNotOverflow()
+    {
+        var expenses = Enumerable.Range(1, 22)
+            .Select(i => new Expense
+            {
+                Id = i,
+                Description = $"Expense {i}",
+                Category = "Utilities",
+                Date = new DateOnly(2026, 12, 1),
+                AmountCents = 100_000_000,
+            })
+            .ToList();
+
+        var summary = SummaryService.Compute("2026-12", expenses, 300_000, Categories);
+
+        Assert.Equal(22_000_000.00m, summary.TotalSpent);
+        Assert.Equal(22, summary.TransactionCount);
+        Assert.Equal(-21_997_000.00m, summary.Remaining);
+        Assert.NotNull(summary.TopCategory);
+        Assert.Equal("Utilities", summary.TopCategory!.Name);
+        Assert.Equal(22_000_000.00m, summary.TopCategory.Amount);
+        Assert.Equal(100, summary.TopCategory.Percentage);
+        var row = Assert.Single(summary.Categories);
+        Assert.Equal("Utilities", row.Name);
+        Assert.Equal(22_000_000.00m, row.Amount);
+        Assert.Equal(100, row.Percentage);
+    }
+
     [Fact(DisplayName = "PW-47 top category ties resolve alphabetically by category name")]
     public void Summary_TopCategoryTieResolvesAlphabetically()
     {

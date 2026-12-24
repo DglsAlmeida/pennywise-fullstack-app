@@ -45,6 +45,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [sort, setSort] = useState<SortState>(defaultSort)
+  const [sortIndicated, setSortIndicated] = useState(false)
 
   const busy =
     summary.isFetching ||
@@ -74,6 +75,7 @@ function App() {
   }
 
   const toggleSort = (field: SortField) => {
+    setSortIndicated(true)
     setSort((current) => nextSortState(current, field))
   }
 
@@ -257,6 +259,7 @@ function App() {
               <ExpenseTable
                 expenses={visibleExpenses}
                 sort={sort}
+                sortIndicated={sortIndicated}
                 onSort={toggleSort}
                 onEdit={openEditForm}
                 confirmingId={confirmingId}

@@ -156,10 +156,12 @@ describe('Search, filter, and sort the ledger', () => {
     const dateHeader = screen.getByRole('columnheader', { name: 'Date' })
     const amountHeader = screen.getByRole('columnheader', { name: 'Amount' })
     expect(dateHeader).toHaveAttribute('aria-sort', 'descending')
+    expect(within(dateHeader).getByText('unfold_more')).toBeInTheDocument()
     expect(amountHeader).toHaveAttribute('aria-sort', 'none')
 
     await user.click(within(dateHeader).getByRole('button', { name: 'Date' }))
     expect(dateHeader).toHaveAttribute('aria-sort', 'ascending')
+    expect(within(dateHeader).getByText('arrow_upward')).toBeInTheDocument()
     expect(tableDescriptions()).toEqual([
       'Oakwood Apartment Rent',
       'City Electric & Gas',

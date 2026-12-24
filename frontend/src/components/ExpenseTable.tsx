@@ -8,6 +8,7 @@ type ExpenseTableProps = {
   sort: SortState
   onSort: (field: SortField) => void
   onEdit: (expense: ExpenseDto) => void
+  sortIndicated: boolean
   confirmingId: number | null
   onDeleteRequest: (id: number) => void
   onConfirmDelete: (id: number) => void
@@ -15,9 +16,9 @@ type ExpenseTableProps = {
   emptyState?: ReactNode
 }
 
-function SortIcon({ field, sort }: { field: SortField; sort: SortState }) {
+function SortIcon({ field, sort, indicated }: { field: SortField; sort: SortState; indicated: boolean }) {
   const icon =
-    sort.field !== field ? 'unfold_more' : sort.direction === 'asc' ? 'arrow_upward' : 'arrow_downward'
+    !indicated || sort.field !== field ? 'unfold_more' : sort.direction === 'asc' ? 'arrow_upward' : 'arrow_downward'
   return (
     <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
       {icon}
@@ -28,6 +29,7 @@ function SortIcon({ field, sort }: { field: SortField; sort: SortState }) {
 export function ExpenseTable({
   expenses,
   sort,
+  sortIndicated,
   onSort,
   onEdit,
   confirmingId,
@@ -58,7 +60,7 @@ export function ExpenseTable({
                 className="inline-flex items-center gap-gutter-xs hover:text-light-on-surface focus-visible:outline-none focus-visible:underline"
               >
                 <span>Date</span>
-                <SortIcon field="date" sort={sort} />
+                <SortIcon field="date" sort={sort} indicated={sortIndicated} />
               </button>
             </th>
             <th scope="col" className="px-gutter-lg py-3.5 font-label text-label-md text-light-on-surface-variant">
@@ -84,7 +86,7 @@ export function ExpenseTable({
                 className="inline-flex items-center justify-end gap-gutter-xs hover:text-light-on-surface focus-visible:outline-none focus-visible:underline"
               >
                 <span>Amount</span>
-                <SortIcon field="amount" sort={sort} />
+                <SortIcon field="amount" sort={sort} indicated={sortIndicated} />
               </button>
             </th>
             <th

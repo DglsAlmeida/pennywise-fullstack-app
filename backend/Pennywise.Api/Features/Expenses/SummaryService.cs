@@ -4,7 +4,7 @@ namespace Pennywise.Api.Features.Expenses;
 
 public static class SummaryService
 {
-    public static int PercentHalfUp(int part, int whole) =>
+    public static int PercentHalfUp(long part, long whole) =>
         whole <= 0 ? 0 : (int)Math.Round(part * 100m / whole, 0, MidpointRounding.AwayFromZero);
 
     public static SummaryDto Compute(
@@ -13,12 +13,12 @@ public static class SummaryService
         int budgetCents,
         IReadOnlyList<Category> categories)
     {
-        var totalCents = expenses.Sum(e => e.AmountCents);
+        var totalCents = expenses.Sum(e => (long)e.AmountCents);
         var colors = categories.ToDictionary(c => c.Name, c => c.Color, StringComparer.Ordinal);
 
         var totalsByCategory = expenses
             .GroupBy(e => e.Category, StringComparer.Ordinal)
-            .Select(g => new { Name = g.Key, AmountCents = g.Sum(e => e.AmountCents) })
+            .Select(g => new { Name = g.Key, AmountCents = g.Sum(e => (long)e.AmountCents) })
             .Where(x => x.AmountCents > 0)
             .OrderByDescending(x => x.AmountCents)
             .ThenBy(x => x.Name, StringComparer.Ordinal)
