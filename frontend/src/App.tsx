@@ -46,6 +46,14 @@ function App() {
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [sort, setSort] = useState<SortState>(defaultSort)
 
+  const busy =
+    summary.isFetching ||
+    expenses.isFetching ||
+    categories.isFetching ||
+    createExpense.isPending ||
+    updateExpense.isPending ||
+    deleteExpense.isPending
+
   const categoryNames =
     categories.data && categories.data.length > 0
       ? categories.data.map((category) => category.name)
@@ -112,6 +120,7 @@ function App() {
 
   const handleCreate = async (values: ExpenseFormValues) => {
     setServerErrors({})
+    setActionError(null)
     try {
       await createExpense.mutateAsync({
         description: values.description.trim(),
@@ -121,7 +130,11 @@ function App() {
       })
       closeForm()
     } catch (error) {
-      applyServerErrors(error)
+      if (error instanceof ApiError && error.errors) {
+        applyServerErrors(error)
+        return
+      }
+      setActionError(errorMessage(error))
     }
   }
 
@@ -182,6 +195,12 @@ function App() {
         <Header month={month} expanded={formOpen} onAdd={openCreateForm} />
 
         <main className="flex flex-col gap-section">
+          {busy ? (
+            <p role="status" aria-live="polite" className="font-label text-label-md text-light-on-surface-variant">
+              Loading...
+            </p>
+          ) : null}
+
           {actionError || expenses.isError || summary.isError ? (
             <ErrorBanner
               message={
@@ -198,7 +217,7 @@ function App() {
               <CategoryChart summary={summary.data} />
             </>
           ) : summary.isLoading ? (
-            <p role="status" className="font-body text-body-md text-light-on-surface-variant">
+            <p className="font-body text-body-md text-light-on-surface-variant">
               Loading summary...
             </p>
           ) : null}
@@ -252,7 +271,7 @@ function App() {
                 }
               />
             ) : expenses.isLoading ? (
-              <p role="status" className="font-body text-body-md text-light-on-surface-variant">
+              <p className="font-body text-body-md text-light-on-surface-variant">
                 Loading expenses...
               </p>
             ) : null}

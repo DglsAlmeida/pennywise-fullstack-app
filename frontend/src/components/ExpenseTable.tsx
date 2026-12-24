@@ -38,7 +38,7 @@ export function ExpenseTable({
 }: ExpenseTableProps) {
   return (
     <div className="w-full overflow-x-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant">
-      <table className="w-full text-left border-collapse">
+      <table className="w-full min-w-[640px] text-left border-collapse">
         <thead>
           <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
             <th

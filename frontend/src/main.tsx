@@ -7,7 +7,6 @@ import '@fontsource/geist/400.css'
 import '@fontsource/geist/500.css'
 import '@fontsource/geist/600.css'
 import '@fontsource/space-mono/400.css'
-import 'material-symbols/outlined.css'
 import './index.css'
 import App from './App'
 

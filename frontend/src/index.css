@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'material-symbols/outlined.css' layer(base);
 
 @theme {
   --color-light-primary: #7b4400;

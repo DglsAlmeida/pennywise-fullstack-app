@@ -52,7 +52,7 @@ export function CategoryChart({ summary }: CategoryChartProps) {
           <span className="font-label text-label-md text-light-on-surface-variant">{countLabel}</span>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center lg:min-h-[204px]">
           <div className="lg:col-span-4 flex items-center justify-center">
             <div className="relative w-44 h-44 flex items-center justify-center">
               <svg
