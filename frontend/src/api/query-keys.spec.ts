@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { queryKeys } from './queryKeys'
+import { queryKeys } from './query-keys'
 
 describe('queryKeys', () => {
   it('builds stable feature-scoped keys', () => {

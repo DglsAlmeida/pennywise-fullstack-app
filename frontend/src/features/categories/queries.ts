@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { queryKeys } from '../../api/queryKeys'
+import { queryKeys } from '../../api/query-keys'
 import { fetchCategories } from './api'
 
 export const useCategories = () =>

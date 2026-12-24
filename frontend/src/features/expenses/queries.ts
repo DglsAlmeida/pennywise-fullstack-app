@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { queryKeys } from '../../api/queryKeys'
+import { queryKeys } from '../../api/query-keys'
 import { fetchExpenses, fetchSummary } from './api'
 
 export const useExpenses = (month: string) =>

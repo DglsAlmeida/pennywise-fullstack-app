@@ -1,4 +1,4 @@
-import { formatMonth } from '../lib/format'
+import { formatMonth } from '../../lib/format'
 
 type HeaderProps = {
   month: string

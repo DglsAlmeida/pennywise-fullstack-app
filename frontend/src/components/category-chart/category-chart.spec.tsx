@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { SummaryDto } from '../api/types'
-import { CategoryChart } from './CategoryChart'
+import type { SummaryDto } from '../../api/types'
+import { CategoryChart } from './index'
 
 function makeSummary(overrides: Partial<SummaryDto> = {}): SummaryDto {
   return {

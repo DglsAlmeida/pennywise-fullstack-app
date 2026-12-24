@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '../../api/queryKeys'
+import { queryKeys } from '../../api/query-keys'
 import type { ExpensePayload } from '../../api/types'
 import { createExpense, deleteExpense, updateExpense } from './api'
 

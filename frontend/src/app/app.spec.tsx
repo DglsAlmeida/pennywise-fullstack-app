@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import App from './App'
-import { monthKeyLocal } from './lib/format'
+import App from './index'
+import { monthKeyLocal } from '../lib/format'
 
 let summaryMonth: string | null = null
 let expensesMonth: string | null = null

@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import type { PropsWithChildren } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { queryKeys } from '../../api/queryKeys'
+import { queryKeys } from '../../api/query-keys'
 import type { ExpenseDto, SummaryDto } from '../../api/types'
 import { useExpenses, useSummary } from './queries'
 

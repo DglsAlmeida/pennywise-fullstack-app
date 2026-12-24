@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { ExpenseDto } from '../api/types'
-import { formatCurrency, formatDate, toCents } from '../lib/format'
-import type { SortField, SortState } from '../lib/ledger'
+import type { ExpenseDto } from '../../api/types'
+import { formatCurrency, formatDate, toCents } from '../../lib/format'
+import type { SortField, SortState } from '../../lib/ledger'
 
 type ExpenseTableProps = {
   expenses: ExpenseDto[]

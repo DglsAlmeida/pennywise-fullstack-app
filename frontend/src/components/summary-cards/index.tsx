@@ -1,5 +1,5 @@
-import type { SummaryDto } from '../api/types'
-import { formatCurrency, formatMonthName, percentHalfUp, toCents } from '../lib/format'
+import type { SummaryDto } from '../../api/types'
+import { formatCurrency, formatMonthName, percentHalfUp, toCents } from '../../lib/format'
 
 type SummaryCardsProps = {
   summary: SummaryDto

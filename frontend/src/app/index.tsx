@@ -1,18 +1,18 @@
 import { useMemo, useState } from 'react'
-import { ApiError } from './api/client'
-import type { ExpenseDto } from './api/types'
-import { useCategories } from './features/categories/queries'
-import { useCreateExpense, useDeleteExpense, useUpdateExpense } from './features/expenses/mutations'
-import { useExpenses, useSummary } from './features/expenses/queries'
-import { CategoryChart } from './components/CategoryChart'
-import { EmptyState } from './components/EmptyState'
-import { ErrorBanner } from './components/ErrorBanner'
-import { ExpenseForm } from './components/ExpenseForm'
-import { ExpenseTable } from './components/ExpenseTable'
-import { Header } from './components/Header'
-import { LedgerToolbar } from './components/LedgerToolbar'
-import { SummaryCards } from './components/SummaryCards'
-import { monthKeyLocal } from './lib/format'
+import { ApiError } from '../api/client'
+import type { ExpenseDto } from '../api/types'
+import { useCategories } from '../features/categories/queries'
+import { useCreateExpense, useDeleteExpense, useUpdateExpense } from '../features/expenses/mutations'
+import { useExpenses, useSummary } from '../features/expenses/queries'
+import { CategoryChart } from '../components/category-chart'
+import { EmptyState } from '../components/empty-state'
+import { ErrorBanner } from '../components/error-banner'
+import { ExpenseForm } from '../components/expense-form'
+import { ExpenseTable } from '../components/expense-table'
+import { Header } from '../components/header'
+import { LedgerToolbar } from '../components/ledger-toolbar'
+import { SummaryCards } from '../components/summary-cards'
+import { monthKeyLocal } from '../lib/format'
 import {
   defaultSort,
   filterExpenses,
@@ -20,8 +20,8 @@ import {
   sortExpenses,
   type SortField,
   type SortState,
-} from './lib/ledger'
-import { CATEGORY_NAMES, type CategoryName, type ExpenseFormValues } from './lib/validation'
+} from '../lib/ledger'
+import { CATEGORY_NAMES, type CategoryName, type ExpenseFormValues } from '../lib/validation'
 
 function App() {
   const month = useMemo(() => monthKeyLocal(new Date()), [])

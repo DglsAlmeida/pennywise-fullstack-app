@@ -8,7 +8,7 @@ import '@fontsource/geist/500.css'
 import '@fontsource/geist/600.css'
 import '@fontsource/space-mono/400.css'
 import './index.css'
-import App from './App'
+import App from './app'
 
 const queryClient = new QueryClient({
   defaultOptions: {
