@@ -3,7 +3,7 @@ type ErrorBannerProps = {
   onRetry: () => void
 }
 
-export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
+export const ErrorBanner = ({ message, onRetry }: ErrorBannerProps) => {
   return (
     <div
       role="alert"

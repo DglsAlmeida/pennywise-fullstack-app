@@ -6,7 +6,7 @@ type HeaderProps = {
   onAdd?: () => void
 }
 
-export function Header({ month, expanded = false, onAdd }: HeaderProps) {
+export const Header = ({ month, expanded = false, onAdd }: HeaderProps) => {
   return (
     <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-gutter-md">
       <div className="flex items-center gap-gutter-md">

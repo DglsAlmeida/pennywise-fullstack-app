@@ -6,13 +6,13 @@ type LedgerToolbarProps = {
   onCategoryChange: (category: string) => void
 }
 
-export function LedgerToolbar({
+export const LedgerToolbar = ({
   categories,
   query,
   category,
   onQueryChange,
   onCategoryChange,
-}: LedgerToolbarProps) {
+}: LedgerToolbarProps) => {
   const chips = ['All', ...categories]
 
   return (

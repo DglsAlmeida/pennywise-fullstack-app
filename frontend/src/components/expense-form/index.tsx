@@ -16,7 +16,7 @@ type ExpenseFormProps = {
   onCancel: () => void
 }
 
-export function ExpenseForm({
+export const ExpenseForm = ({
   mode,
   month,
   categories,
@@ -25,7 +25,7 @@ export function ExpenseForm({
   serverErrors,
   onSubmit,
   onCancel,
-}: ExpenseFormProps) {
+}: ExpenseFormProps) => {
   const {
     register,
     handleSubmit,

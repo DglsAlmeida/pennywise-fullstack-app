@@ -16,7 +16,7 @@ type ExpenseTableProps = {
   emptyState?: ReactNode
 }
 
-function SortIcon({ field, sort, indicated }: { field: SortField; sort: SortState; indicated: boolean }) {
+const SortIcon = ({ field, sort, indicated }: { field: SortField; sort: SortState; indicated: boolean }) => {
   const icon =
     !indicated || sort.field !== field ? 'unfold_more' : sort.direction === 'asc' ? 'arrow_upward' : 'arrow_downward'
   return (
@@ -26,7 +26,7 @@ function SortIcon({ field, sort, indicated }: { field: SortField; sort: SortStat
   )
 }
 
-export function ExpenseTable({
+export const ExpenseTable = ({
   expenses,
   sort,
   sortIndicated,
@@ -37,7 +37,7 @@ export function ExpenseTable({
   onConfirmDelete,
   onCancelDelete,
   emptyState,
-}: ExpenseTableProps) {
+}: ExpenseTableProps) => {
   return (
     <div className="w-full overflow-x-auto rounded-lg bg-light-surface-container-lowest border border-light-outline-variant">
       <table className="w-full min-w-[640px] text-left border-collapse">

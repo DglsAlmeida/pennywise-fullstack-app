@@ -38,7 +38,7 @@ let nextId = 3
 let postRequests: unknown[] = []
 let putRequests: { id: number; body: unknown }[] = []
 
-function computeSummary() {
+const computeSummary = () => {
   const total = rows.reduce((sum, row) => sum + row.amount, 0)
   const totalsByCategory = new Map<string, number>()
   for (const row of rows) {
@@ -104,7 +104,7 @@ beforeEach(() => {
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
-function renderApp() {
+const renderApp = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -115,7 +115,7 @@ function renderApp() {
   )
 }
 
-async function openForm(user: ReturnType<typeof userEvent.setup>) {
+const openForm = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByText("Trader Joe's Market")
   await user.click(screen.getByRole('button', { name: /Add expense/ }))
   expect(screen.getByRole('heading', { name: 'New expense' })).toBeInTheDocument()

@@ -36,7 +36,7 @@ const categories = ['Housing', 'Groceries', 'Dining', 'Transit', 'Utilities'].ma
 
 let rows: Row[] = []
 
-function computeSummary() {
+const computeSummary = () => {
   const total = rows.reduce((sum, row) => sum + row.amount, 0)
   const totalsByCategory = new Map<string, number>()
   for (const row of rows) {
@@ -75,7 +75,7 @@ beforeEach(() => {
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
-function renderApp() {
+const renderApp = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -86,7 +86,7 @@ function renderApp() {
   )
 }
 
-function tableDescriptions() {
+const tableDescriptions = () => {
   const table = screen.getByRole('table')
   return within(table)
     .getAllByRole('row')
@@ -94,7 +94,7 @@ function tableDescriptions() {
     .map((row) => row.querySelectorAll('td')[1]?.textContent?.trim())
 }
 
-function chart() {
+const chart = () => {
   return screen.getByRole('region', { name: 'Expense categories breakdown' })
 }
 

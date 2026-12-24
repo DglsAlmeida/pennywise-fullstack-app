@@ -67,7 +67,7 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
-function renderApp() {
+const renderApp = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })

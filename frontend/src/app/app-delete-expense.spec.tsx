@@ -39,7 +39,7 @@ let putRequests: { id: number; body: unknown }[] = []
 let deleteShould404 = false
 let putShould404 = false
 
-function computeSummary() {
+const computeSummary = () => {
   const total = rows.reduce((sum, row) => sum + row.amount, 0)
   const totalsByCategory = new Map<string, number>()
   for (const row of rows) {
@@ -114,7 +114,7 @@ beforeEach(() => {
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
-function renderApp() {
+const renderApp = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -125,7 +125,7 @@ function renderApp() {
   )
 }
 
-function rowFor(description: string) {
+const rowFor = (description: string) => {
   return screen.getByText(description).closest('tr')!
 }
 

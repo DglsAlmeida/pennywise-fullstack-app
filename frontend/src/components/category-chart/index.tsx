@@ -8,7 +8,7 @@ type CategoryChartProps = {
 const RADIUS = 68
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-export function CategoryChart({ summary }: CategoryChartProps) {
+export const CategoryChart = ({ summary }: CategoryChartProps) => {
   const totalCents = toCents(summary.totalSpent)
   const categories = summary.categories
   const countLabel = `${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`

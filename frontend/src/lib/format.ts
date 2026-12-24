@@ -1,8 +1,8 @@
-export function toCents(amount: number): number {
+export const toCents = (amount: number): number => {
   return Math.round(amount * 100)
 }
 
-export function formatCurrency(cents: number): string {
+export const formatCurrency = (cents: number): string => {
   const sign = cents < 0 ? '-' : ''
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
@@ -11,7 +11,7 @@ export function formatCurrency(cents: number): string {
   return `${sign}$${formatted}`
 }
 
-export function formatDate(iso: string): string {
+export const formatDate = (iso: string): string => {
   const parts = iso.split('-')
   if (parts.length !== 3) return iso
   const [year, month, day] = parts.map(Number)
@@ -20,7 +20,7 @@ export function formatDate(iso: string): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-export function formatMonth(month: string): string {
+export const formatMonth = (month: string): string => {
   const parts = month.split('-')
   if (parts.length !== 2) return month
   const [year, monthNumber] = parts.map(Number)
@@ -29,7 +29,7 @@ export function formatMonth(month: string): string {
   return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 }
 
-export function formatMonthName(month: string): string {
+export const formatMonthName = (month: string): string => {
   const parts = month.split('-')
   if (parts.length !== 2) return month
   const [year, monthNumber] = parts.map(Number)
@@ -38,20 +38,20 @@ export function formatMonthName(month: string): string {
   return date.toLocaleDateString('en-US', { month: 'long' })
 }
 
-export function dateKeyLocal(date: Date): string {
+export const dateKeyLocal = (date: Date): string => {
   const year = String(date.getFullYear()).padStart(4, '0')
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
-export function monthKeyLocal(date: Date): string {
+export const monthKeyLocal = (date: Date): string => {
   const year = String(date.getFullYear()).padStart(4, '0')
   const month = String(date.getMonth() + 1).padStart(2, '0')
   return `${year}-${month}`
 }
 
-export function percentHalfUp(part: number, whole: number): number {
+export const percentHalfUp = (part: number, whole: number): number => {
   if (whole <= 0) return 0
   if (part <= 0) return 0
   return Math.floor((part * 200 + whole) / (2 * whole))

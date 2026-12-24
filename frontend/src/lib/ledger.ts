@@ -14,7 +14,10 @@ type FilterOptions = {
   category: string
 }
 
-export function filterExpenses(expenses: ExpenseDto[], { query, category }: FilterOptions): ExpenseDto[] {
+export const filterExpenses = (
+  expenses: ExpenseDto[],
+  { query, category }: FilterOptions,
+): ExpenseDto[] => {
   const normalizedQuery = query.trim().toLowerCase()
   return expenses.filter((expense) => {
     const matchesCategory = category === 'All' || expense.category === category
@@ -26,7 +29,7 @@ export function filterExpenses(expenses: ExpenseDto[], { query, category }: Filt
   })
 }
 
-export function sortExpenses(expenses: ExpenseDto[], { field, direction }: SortState): ExpenseDto[] {
+export const sortExpenses = (expenses: ExpenseDto[], { field, direction }: SortState): ExpenseDto[] => {
   const factor = direction === 'asc' ? 1 : -1
   return [...expenses].sort((a, b) => {
     const comparison =
@@ -35,7 +38,7 @@ export function sortExpenses(expenses: ExpenseDto[], { field, direction }: SortS
   })
 }
 
-export function nextSortState(current: SortState, field: SortField): SortState {
+export const nextSortState = (current: SortState, field: SortField): SortState => {
   if (current.field === field) {
     return { field, direction: current.direction === 'asc' ? 'desc' : 'asc' }
   }

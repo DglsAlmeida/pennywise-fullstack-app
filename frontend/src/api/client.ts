@@ -18,7 +18,7 @@ export class ApiError extends Error {
   }
 }
 
-async function readProblem(response: Response): Promise<ProblemDetails | null> {
+const readProblem = async (response: Response): Promise<ProblemDetails | null> => {
   try {
     return (await response.json()) as ProblemDetails
   } catch {
@@ -26,11 +26,11 @@ async function readProblem(response: Response): Promise<ProblemDetails | null> {
   }
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
+export const apiGet = async <T>(path: string): Promise<T> => {
   return apiRequest<T>(path)
 }
 
-export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+export const apiRequest = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {

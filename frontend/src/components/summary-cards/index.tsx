@@ -5,7 +5,7 @@ type SummaryCardsProps = {
   summary: SummaryDto
 }
 
-export function SummaryCards({ summary }: SummaryCardsProps) {
+export const SummaryCards = ({ summary }: SummaryCardsProps) => {
   const totalCents = toCents(summary.totalSpent)
   const budgetCents = toCents(summary.budget)
   const remainingCents = toCents(summary.remaining)

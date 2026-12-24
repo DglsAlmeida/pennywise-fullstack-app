@@ -23,7 +23,7 @@ import {
 } from '../lib/ledger'
 import { CATEGORY_NAMES, type CategoryName, type ExpenseFormValues } from '../lib/validation'
 
-function App() {
+const App = () => {
   const month = useMemo(() => monthKeyLocal(new Date()), [])
   const summary = useSummary(month)
   const expenses = useExpenses(month)

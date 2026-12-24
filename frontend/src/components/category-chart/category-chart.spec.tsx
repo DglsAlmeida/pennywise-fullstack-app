@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SummaryDto } from '../../api/types'
 import { CategoryChart } from './index'
 
-function makeSummary(overrides: Partial<SummaryDto> = {}): SummaryDto {
+const makeSummary = (overrides: Partial<SummaryDto> = {}): SummaryDto => {
   return {
     month: '2026-12',
     totalSpent: 1842.5,

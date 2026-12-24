@@ -2,7 +2,7 @@ type EmptyStateProps = {
   onClear: () => void
 }
 
-export function EmptyState({ onClear }: EmptyStateProps) {
+export const EmptyState = ({ onClear }: EmptyStateProps) => {
   return (
     <div className="p-section flex flex-col items-center justify-center text-center gap-gutter-sm">
       <span className="material-symbols-outlined text-[28px] text-light-on-surface-variant" aria-hidden="true">
