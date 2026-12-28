@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { CategoryDto, ExpenseDto, ExpensePayload } from '../../api/types'
 import { ExpenseForm } from '../../components/expense-form'
@@ -17,7 +17,7 @@ type ExpenseFormSectionProps = {
   onNotFound: () => void
 }
 
-export const ExpenseFormSection = ({
+export const ExpenseFormSection = memo(({
   month,
   categories,
   expense,
@@ -115,4 +115,4 @@ export const ExpenseFormSection = ({
       onCancel={onClose}
     />
   )
-}
+})

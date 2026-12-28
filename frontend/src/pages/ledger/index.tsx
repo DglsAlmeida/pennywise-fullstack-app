@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ExpenseDto, ExpensePayload } from '../../api/types'
 import { ErrorBanner } from '../../components/error-banner'
 import { Header } from '../../components/header'
@@ -20,6 +20,11 @@ export const LedgerPage = () => {
   const createExpense = useCreateExpense(month)
   const updateExpense = useUpdateExpense(month)
   const deleteExpense = useDeleteExpense(month)
+  const { refetch: refetchExpenses } = expenses
+  const { refetch: refetchSummary } = summary
+  const { mutateAsync: createExpenseAsync } = createExpense
+  const { mutateAsync: updateExpenseAsync } = updateExpense
+  const { mutateAsync: deleteExpenseAsync } = deleteExpense
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
@@ -33,36 +38,51 @@ export const LedgerPage = () => {
     updateExpense.isPending ||
     deleteExpense.isPending
 
-  const categoryNames =
-    categories.data && categories.data.length > 0
-      ? categories.data.map((category) => category.name)
-      : [...CATEGORY_NAMES]
+  const categoryNames = useMemo(
+    () =>
+      categories.data && categories.data.length > 0
+        ? categories.data.map((category) => category.name)
+        : [...CATEGORY_NAMES],
+    [categories.data],
+  )
 
-  const reloadMonth = () => {
-    void expenses.refetch()
-    void summary.refetch()
-  }
+  const reloadMonth = useCallback(() => {
+    void refetchExpenses()
+    void refetchSummary()
+  }, [refetchExpenses, refetchSummary])
 
-  const retry = () => {
+  const retry = useCallback(() => {
     setActionError(null)
     reloadMonth()
-  }
+  }, [reloadMonth])
 
-  const openCreateForm = () => {
+  const openCreateForm = useCallback(() => {
     setEditingExpense(null)
     setFormOpen(true)
-  }
+  }, [])
 
-  const openEditForm = (expense: ExpenseDto) => {
+  const openEditForm = useCallback((expense: ExpenseDto) => {
     setEditingExpense(expense)
     setActionError(null)
     setFormOpen(true)
-  }
+  }, [])
 
-  const closeForm = () => {
+  const closeForm = useCallback(() => {
     setFormOpen(false)
     setEditingExpense(null)
-  }
+  }, [])
+
+  const handleCreate = useCallback(
+    (payload: ExpensePayload) => createExpenseAsync(payload),
+    [createExpenseAsync],
+  )
+
+  const handleUpdate = useCallback(
+    (id: number, payload: ExpensePayload) => updateExpenseAsync({ id, ...payload }),
+    [updateExpenseAsync],
+  )
+
+  const handleDelete = useCallback((id: number) => deleteExpenseAsync(id), [deleteExpenseAsync])
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -92,8 +112,8 @@ export const LedgerPage = () => {
               categories={categories.data ?? []}
               expense={editingExpense}
               submitting={createExpense.isPending || updateExpense.isPending}
-              onCreate={(payload: ExpensePayload) => createExpense.mutateAsync(payload)}
-              onUpdate={(id, payload) => updateExpense.mutateAsync({ id, ...payload })}
+              onCreate={handleCreate}
+              onUpdate={handleUpdate}
               onClose={closeForm}
               onError={setActionError}
               onNotFound={reloadMonth}
@@ -105,7 +125,7 @@ export const LedgerPage = () => {
             expenses={expenses.data}
             isLoading={expenses.isLoading}
             onEdit={openEditForm}
-            onDelete={(id) => deleteExpense.mutateAsync(id)}
+            onDelete={handleDelete}
             onError={setActionError}
             onRefresh={reloadMonth}
           />

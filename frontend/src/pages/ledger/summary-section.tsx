@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { SummaryDto } from '../../api/types'
 import { CategoryChart } from '../../components/category-chart'
 import { SummaryCards } from '../../components/summary-cards'
@@ -7,7 +8,7 @@ type SummarySectionProps = {
   isLoading: boolean
 }
 
-export const SummarySection = ({ summary, isLoading }: SummarySectionProps) => {
+export const SummarySection = memo(({ summary, isLoading }: SummarySectionProps) => {
   if (summary) {
     return (
       <>
@@ -26,4 +27,4 @@ export const SummarySection = ({ summary, isLoading }: SummarySectionProps) => {
   }
 
   return null
-}
+})

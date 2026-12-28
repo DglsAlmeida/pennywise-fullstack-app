@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { ApiError } from '../../api/client'
 import type { ExpenseDto } from '../../api/types'
 import { EmptyState } from '../../components/empty-state'
@@ -24,7 +24,7 @@ type LedgerSectionProps = {
   onRefresh: () => void
 }
 
-export const LedgerSection = ({
+export const LedgerSection = memo(({
   categories,
   expenses,
   isLoading,
@@ -48,34 +48,50 @@ export const LedgerSection = ({
     [expenses, query, categoryFilter, sort],
   )
 
-  const clearFilters = () => {
+  const clearFilters = useCallback(() => {
     setQuery('')
     setCategoryFilter('All')
-  }
+  }, [])
 
-  const toggleSort = (field: SortField) => {
+  const toggleSort = useCallback((field: SortField) => {
     setSortIndicated(true)
     setSort((current) => nextSortState(current, field))
-  }
+  }, [])
 
-  const handleEdit = (expense: ExpenseDto) => {
-    setConfirmingId(null)
-    onEdit(expense)
-  }
-
-  const handleDelete = async (id: number) => {
-    onError(null)
-    try {
-      await onDelete(id)
-    } catch (error) {
-      onError(errorMessage(error))
-      if (error instanceof ApiError && error.status === 404) {
-        onRefresh()
-      }
-    } finally {
+  const handleEdit = useCallback(
+    (expense: ExpenseDto) => {
       setConfirmingId(null)
-    }
-  }
+      onEdit(expense)
+    },
+    [onEdit],
+  )
+
+  const handleDeleteRequest = useCallback(
+    (id: number) => {
+      onError(null)
+      setConfirmingId(id)
+    },
+    [onError],
+  )
+
+  const handleCancelDelete = useCallback(() => setConfirmingId(null), [])
+
+  const handleDelete = useCallback(
+    async (id: number) => {
+      onError(null)
+      try {
+        await onDelete(id)
+      } catch (error) {
+        onError(errorMessage(error))
+        if (error instanceof ApiError && error.status === 404) {
+          onRefresh()
+        }
+      } finally {
+        setConfirmingId(null)
+      }
+    },
+    [onDelete, onError, onRefresh],
+  )
 
   return (
     <section aria-label="Expense transactions" className="flex flex-col gap-gutter-md">
@@ -94,12 +110,9 @@ export const LedgerSection = ({
           onSort={toggleSort}
           onEdit={handleEdit}
           confirmingId={confirmingId}
-          onDeleteRequest={(id) => {
-            onError(null)
-            setConfirmingId(id)
-          }}
+          onDeleteRequest={handleDeleteRequest}
           onConfirmDelete={handleDelete}
-          onCancelDelete={() => setConfirmingId(null)}
+          onCancelDelete={handleCancelDelete}
           emptyState={
             visibleExpenses.length === 0 ? <EmptyState onClear={clearFilters} /> : undefined
           }
@@ -111,4 +124,4 @@ export const LedgerSection = ({
       ) : null}
     </section>
   )
-}
+})
