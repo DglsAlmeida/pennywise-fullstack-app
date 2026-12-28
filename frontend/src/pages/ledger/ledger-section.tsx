@@ -1,4 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react'
+import { useCategories } from '../../features/categories/queries'
+import { useDeleteExpense } from '../../features/expenses/mutations'
+import { useExpenses } from '../../features/expenses/queries'
 import type { ExpenseDto } from '../../api/types'
 import { EmptyState } from '../../components/empty-state'
 import { ExpenseTable } from '../../components/expense-table'
@@ -12,36 +15,45 @@ import {
   type SortField,
   type SortState,
 } from '../../lib/ledger'
-import type { LedgerActions } from './actions'
+import { CATEGORY_NAMES } from '../../lib/validation'
 
 type LedgerSectionProps = {
-  categories: string[]
-  expenses?: ExpenseDto[]
-  isLoading: boolean
-  actions: LedgerActions
+  month: string
   onEdit: (expense: ExpenseDto) => void
+  onError: (message: string | null) => void
+  onReload: () => void
 }
 
 export const LedgerSection = memo(({
-  categories,
-  expenses,
-  isLoading,
-  actions,
+  month,
   onEdit,
+  onError,
+  onReload,
 }: LedgerSectionProps) => {
+  const expenses = useExpenses(month)
+  const categories = useCategories()
+  const { mutateAsync: deleteExpenseAsync } = useDeleteExpense(month)
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [sort, setSort] = useState<SortState>(defaultSort)
   const [sortIndicated, setSortIndicated] = useState(false)
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
 
+  const categoryNames = useMemo(
+    () =>
+      categories.data && categories.data.length > 0
+        ? categories.data.map((category) => category.name)
+        : [...CATEGORY_NAMES],
+    [categories.data],
+  )
+
   const visibleExpenses = useMemo(
     () =>
       sortExpenses(
-        filterExpenses(expenses ?? [], { query, category: categoryFilter }),
+        filterExpenses(expenses.data ?? [], { query, category: categoryFilter }),
         sort,
       ),
-    [expenses, query, categoryFilter, sort],
+    [expenses.data, query, categoryFilter, sort],
   )
 
   const clearFilters = useCallback(() => {
@@ -64,41 +76,41 @@ export const LedgerSection = memo(({
 
   const handleDeleteRequest = useCallback(
     (id: number) => {
-      actions.reportError(null)
+      onError(null)
       setConfirmingId(id)
     },
-    [actions],
+    [onError],
   )
 
   const handleCancelDelete = useCallback(() => setConfirmingId(null), [])
 
   const handleDelete = useCallback(
     async (id: number) => {
-      actions.reportError(null)
+      onError(null)
       try {
-        await actions.deleteExpense(id)
+        await deleteExpenseAsync(id)
       } catch (error) {
-        actions.reportError(errorMessage(error))
+        onError(errorMessage(error))
         if (isNotFoundError(error)) {
-          actions.reloadMonth()
+          onReload()
         }
       } finally {
         setConfirmingId(null)
       }
     },
-    [actions],
+    [deleteExpenseAsync, onError, onReload],
   )
 
   return (
     <section aria-label="Expense transactions" className="flex flex-col gap-gutter-md">
       <LedgerToolbar
-        categories={categories}
+        categories={categoryNames}
         query={query}
         category={categoryFilter}
         onQueryChange={setQuery}
         onCategoryChange={setCategoryFilter}
       />
-      {expenses ? (
+      {expenses.data ? (
         <ExpenseTable
           expenses={visibleExpenses}
           sort={sort}
@@ -113,7 +125,7 @@ export const LedgerSection = memo(({
             visibleExpenses.length === 0 ? <EmptyState onClear={clearFilters} /> : undefined
           }
         />
-      ) : isLoading ? (
+      ) : expenses.isLoading ? (
         <p className="font-body text-body-md text-light-on-surface-variant">
           Loading expenses...
         </p>
