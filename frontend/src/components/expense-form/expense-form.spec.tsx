@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import type { CategoryDto } from '../../api/types'
 import { dateKeyLocal } from '../../lib/format'
 import { ExpenseForm } from './index'
@@ -56,9 +57,34 @@ describe('ExpenseForm', () => {
         description: 'Coffee',
         category: 'Dining',
         date: '2026-12-22',
-        amount: '12.34',
+        amount: 12.34,
       }),
     )
+  })
+
+  it('maps server field errors from a rejected submit onto the fields', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn().mockRejectedValue(
+      new ApiError(422, 'Validation failed', {
+        description: ['Server rejected description'],
+      }),
+    )
+    render(
+      <ExpenseForm
+        mode="create"
+        month="2026-12"
+        categories={categories}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />,
+    )
+
+    await user.type(screen.getByLabelText('Description'), 'Coffee')
+    await user.type(screen.getByLabelText('Amount ($)'), '12.34')
+    await user.click(screen.getByRole('button', { name: 'Save entry' }))
+
+    expect(await screen.findByText('Server rejected description')).toBeInTheDocument()
+    expect(screen.getByLabelText('Description')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows validation errors and does not submit invalid values', async () => {
