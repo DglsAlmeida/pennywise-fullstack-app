@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useCategories } from '../../features/categories/queries'
 import { useDeleteExpense } from '../../features/expenses/mutations'
 import { useExpenses } from '../../features/expenses/queries'
@@ -21,6 +21,7 @@ type LedgerSectionProps = {
   month: string
   onEdit: (expense: ExpenseDto) => void
   onError: (message: string | null) => void
+  onQueryError: (error: unknown) => void
   onReload: () => void
 }
 
@@ -28,6 +29,7 @@ export const LedgerSection = memo(({
   month,
   onEdit,
   onError,
+  onQueryError,
   onReload,
 }: LedgerSectionProps) => {
   const expenses = useExpenses(month)
@@ -38,6 +40,10 @@ export const LedgerSection = memo(({
   const [sort, setSort] = useState<SortState>(defaultSort)
   const [sortIndicated, setSortIndicated] = useState(false)
   const [confirmingId, setConfirmingId] = useState<number | null>(null)
+
+  useEffect(() => {
+    onQueryError(expenses.error)
+  }, [onQueryError, expenses.error])
 
   const categoryNames = useMemo(
     () =>

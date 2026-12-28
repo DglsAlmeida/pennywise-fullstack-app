@@ -9,21 +9,22 @@ import { monthKeyLocal } from '../../lib/format'
 import { ExpenseFormSection } from './expense-form-section'
 import { LedgerSection } from './ledger-section'
 import { SummarySection } from './summary-section'
-import { useLedgerQueryError } from './use-ledger-query-error'
 
 export const LedgerPage = () => {
   const month = useMemo(() => monthKeyLocal(new Date()), [])
   const queryClient = useQueryClient()
   const isFetching = useIsFetching()
   const isMutating = useIsMutating()
-  const queryError = useLedgerQueryError()
 
   const [formOpen, setFormOpen] = useState(false)
   const [formInstance, setFormInstance] = useState(0)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [summaryError, setSummaryError] = useState<unknown>(null)
+  const [expensesError, setExpensesError] = useState<unknown>(null)
 
   const busy = isFetching > 0 || isMutating > 0
+  const queryError = expensesError ?? summaryError
 
   const reloadMonth = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.expenses.month(month) })
@@ -72,7 +73,7 @@ export const LedgerPage = () => {
             />
           ) : null}
 
-          <SummarySection month={month} />
+          <SummarySection month={month} onQueryError={setSummaryError} />
 
           {formOpen ? (
             <ExpenseFormSection
@@ -89,6 +90,7 @@ export const LedgerPage = () => {
             month={month}
             onEdit={openEditForm}
             onError={setActionError}
+            onQueryError={setExpensesError}
             onReload={reloadMonth}
           />
         </main>
