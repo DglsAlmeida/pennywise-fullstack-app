@@ -1,8 +1,7 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import type { CategoryDto, ExpenseDto, ExpensePayload } from '../../api/types'
 import { ExpenseForm } from '../../components/expense-form'
-import { errorMessage, fieldErrors, isNotFoundError } from '../../lib/errors'
-import type { CategoryName, ExpenseFormValues } from '../../lib/validation'
+import type { CategoryName } from '../../lib/validation'
 import type { LedgerActions } from './actions'
 
 type ExpenseFormSectionProps = {
@@ -14,13 +13,6 @@ type ExpenseFormSectionProps = {
   onClose: () => void
 }
 
-const toPayload = (values: ExpenseFormValues): ExpensePayload => ({
-  description: values.description.trim(),
-  category: values.category,
-  date: values.date,
-  amount: Number(values.amount),
-})
-
 export const ExpenseFormSection = memo(({
   month,
   categories,
@@ -29,33 +21,13 @@ export const ExpenseFormSection = memo(({
   actions,
   onClose,
 }: ExpenseFormSectionProps) => {
-  const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
-
-  const handleSubmit = async (values: ExpenseFormValues) => {
-    setServerErrors({})
-    actions.reportError(null)
-    const payload = toPayload(values)
-    try {
-      if (expense) {
-        await actions.updateExpense(expense.id, payload)
-      } else {
-        await actions.createExpense(payload)
-      }
-      onClose()
-    } catch (error) {
-      if (expense && isNotFoundError(error)) {
-        onClose()
-        actions.reportError(errorMessage(error))
-        actions.reloadMonth()
-        return
-      }
-      const errors = fieldErrors(error)
-      if (errors) {
-        setServerErrors(errors)
-        return
-      }
-      actions.reportError(errorMessage(error))
+  const handleSubmit = async (payload: ExpensePayload) => {
+    if (expense) {
+      await actions.updateExpense(expense.id, payload)
+    } else {
+      await actions.createExpense(payload)
     }
+    onClose()
   }
 
   return (
@@ -74,9 +46,10 @@ export const ExpenseFormSection = memo(({
           : undefined
       }
       submitting={submitting}
-      serverErrors={serverErrors}
       onSubmit={handleSubmit}
       onCancel={onClose}
+      onError={actions.reportError}
+      onNotFound={actions.reloadMonth}
     />
   )
 })

@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import type { CategoryDto } from '../../api/types'
+import type { CategoryDto, ExpensePayload } from '../../api/types'
 import { dateKeyLocal, formatMonthName } from '../../lib/format'
+import { errorMessage, fieldErrors, isNotFoundError } from '../../lib/errors'
 import { CATEGORY_NAMES, expenseSchema, type ExpenseFormValues } from '../../lib/validation'
 
 type ExpenseFormProps = {
@@ -11,10 +11,23 @@ type ExpenseFormProps = {
   categories: CategoryDto[]
   initialValue?: ExpenseFormValues
   submitting?: boolean
-  serverErrors?: Record<string, string>
-  onSubmit: (values: ExpenseFormValues) => Promise<void> | void
+  onSubmit: (payload: ExpensePayload) => Promise<void> | void
   onCancel: () => void
+  onError?: (message: string) => void
+  onNotFound?: () => void
 }
+
+const toPayload = (values: ExpenseFormValues): ExpensePayload => ({
+  description: values.description.trim(),
+  category: values.category,
+  date: values.date,
+  amount: Number(values.amount),
+})
+
+type ExpenseFormField = keyof ExpenseFormValues
+
+const isExpenseFormField = (field: string): field is ExpenseFormField =>
+  field === 'description' || field === 'category' || field === 'date' || field === 'amount'
 
 export const ExpenseForm = ({
   mode,
@@ -22,13 +35,15 @@ export const ExpenseForm = ({
   categories,
   initialValue,
   submitting = false,
-  serverErrors,
   onSubmit,
   onCancel,
+  onError,
+  onNotFound,
 }: ExpenseFormProps) => {
   const {
     register,
     handleSubmit,
+    clearErrors,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ExpenseFormValues>({
@@ -41,20 +56,6 @@ export const ExpenseForm = ({
       amount: '',
     },
   })
-
-  useEffect(() => {
-    if (!serverErrors) return
-    for (const [field, message] of Object.entries(serverErrors)) {
-      if (
-        field === 'description' ||
-        field === 'category' ||
-        field === 'date' ||
-        field === 'amount'
-      ) {
-        setError(field, { type: 'server', message })
-      }
-    }
-  }, [serverErrors, setError])
 
   const orderedCategories = [...categories].sort((a, b) => {
     const aIndex = CATEGORY_NAMES.indexOf(a.name as (typeof CATEGORY_NAMES)[number])
@@ -97,7 +98,27 @@ export const ExpenseForm = ({
         <form
           noValidate
           onSubmit={handleSubmit(async (values) => {
-            await onSubmit(values)
+            clearErrors()
+            try {
+              await onSubmit(toPayload(values))
+            } catch (error) {
+              if (mode === 'edit' && isNotFoundError(error)) {
+                onCancel()
+                onError?.(errorMessage(error))
+                onNotFound?.()
+                return
+              }
+              const errors = fieldErrors(error)
+              if (errors) {
+                for (const [field, message] of Object.entries(errors)) {
+                  if (isExpenseFormField(field)) {
+                    setError(field, { type: 'server', message })
+                  }
+                }
+                return
+              }
+              onError?.(errorMessage(error))
+            }
           })}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-gutter-md items-end"
         >
