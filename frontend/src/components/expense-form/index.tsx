@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import type { CategoryDto, ExpensePayload } from '../../api/types'
-import { dateKeyLocal, formatMonthName } from '../../lib/format'
 import { errorMessage, fieldErrors, isNotFoundError } from '../../lib/errors'
+import { dateKeyLocal, formatMonthName } from '../../lib/format'
 import { CATEGORY_NAMES, expenseSchema, type ExpenseFormValues } from '../../lib/validation'
 
 type ExpenseFormProps = {
@@ -62,6 +62,7 @@ export const ExpenseForm = ({
     const bIndex = CATEGORY_NAMES.indexOf(b.name as (typeof CATEGORY_NAMES)[number])
     return aIndex - bIndex
   })
+  
   const options =
     orderedCategories.length > 0
       ? orderedCategories.map((category) => category.name)

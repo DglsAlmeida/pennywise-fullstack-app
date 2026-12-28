@@ -1,40 +1,50 @@
-import { memo } from 'react'
-import type { CategoryDto, ExpenseDto, ExpensePayload } from '../../api/types'
+import { memo, useCallback, useMemo } from 'react'
+import { useCategories } from '../../features/categories/queries'
+import { useCreateExpense, useUpdateExpense } from '../../features/expenses/mutations'
+import type { ExpenseDto, ExpensePayload } from '../../api/types'
 import { ExpenseForm } from '../../components/expense-form'
 import type { CategoryName } from '../../lib/validation'
-import type { LedgerActions } from './actions'
 
 type ExpenseFormSectionProps = {
   month: string
-  categories: CategoryDto[]
   expense: ExpenseDto | null
-  submitting: boolean
-  actions: LedgerActions
   onClose: () => void
+  onError: (message: string | null) => void
+  onReload: () => void
 }
 
 export const ExpenseFormSection = memo(({
   month,
-  categories,
   expense,
-  submitting,
-  actions,
   onClose,
+  onError,
+  onReload,
 }: ExpenseFormSectionProps) => {
-  const handleSubmit = async (payload: ExpensePayload) => {
-    if (expense) {
-      await actions.updateExpense(expense.id, payload)
-    } else {
-      await actions.createExpense(payload)
-    }
-    onClose()
-  }
+  const categories = useCategories()
+  const categoryList = useMemo(() => categories.data ?? [], [categories.data])
+  const createExpense = useCreateExpense(month)
+  const updateExpense = useUpdateExpense(month)
+  const { mutateAsync: createExpenseAsync } = createExpense
+  const { mutateAsync: updateExpenseAsync } = updateExpense
+  const submitting = createExpense.isPending || updateExpense.isPending
+
+  const handleSubmit = useCallback(
+    async (payload: ExpensePayload) => {
+      if (expense) {
+        await updateExpenseAsync({ id: expense.id, ...payload })
+      } else {
+        await createExpenseAsync(payload)
+      }
+      onClose()
+    },
+    [createExpenseAsync, expense, onClose, updateExpenseAsync],
+  )
 
   return (
     <ExpenseForm
       mode={expense ? 'edit' : 'create'}
       month={month}
-      categories={categories}
+      categories={categoryList}
       initialValue={
         expense
           ? {
@@ -48,8 +58,8 @@ export const ExpenseFormSection = memo(({
       submitting={submitting}
       onSubmit={handleSubmit}
       onCancel={onClose}
-      onError={actions.reportError}
-      onNotFound={actions.reloadMonth}
+      onError={onError}
+      onNotFound={onReload}
     />
   )
 })

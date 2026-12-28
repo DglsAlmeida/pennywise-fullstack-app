@@ -1,69 +1,35 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useIsFetching, useIsMutating, useQueryClient } from '@tanstack/react-query'
+import { queryKeys } from '../../api/query-keys'
 import type { ExpenseDto } from '../../api/types'
 import { ErrorBanner } from '../../components/error-banner'
 import { Header } from '../../components/header'
-import { useCategories } from '../../features/categories/queries'
-import { useCreateExpense, useDeleteExpense, useUpdateExpense } from '../../features/expenses/mutations'
-import { useExpenses, useSummary } from '../../features/expenses/queries'
 import { errorMessage } from '../../lib/errors'
 import { monthKeyLocal } from '../../lib/format'
-import { CATEGORY_NAMES } from '../../lib/validation'
-import type { LedgerActions } from './actions'
 import { ExpenseFormSection } from './expense-form-section'
 import { LedgerSection } from './ledger-section'
 import { SummarySection } from './summary-section'
 
 export const LedgerPage = () => {
   const month = useMemo(() => monthKeyLocal(new Date()), [])
-  const summary = useSummary(month)
-  const expenses = useExpenses(month)
-  const categories = useCategories()
-  const createExpense = useCreateExpense(month)
-  const updateExpense = useUpdateExpense(month)
-  const deleteExpense = useDeleteExpense(month)
-  const { refetch: refetchExpenses } = expenses
-  const { refetch: refetchSummary } = summary
-  const { mutateAsync: createExpenseAsync } = createExpense
-  const { mutateAsync: updateExpenseAsync } = updateExpense
-  const { mutateAsync: deleteExpenseAsync } = deleteExpense
+  const queryClient = useQueryClient()
+  const isFetching = useIsFetching()
+  const isMutating = useIsMutating()
 
   const [formOpen, setFormOpen] = useState(false)
   const [formInstance, setFormInstance] = useState(0)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [summaryError, setSummaryError] = useState<unknown>(null)
+  const [expensesError, setExpensesError] = useState<unknown>(null)
 
-  const busy =
-    summary.isFetching ||
-    expenses.isFetching ||
-    categories.isFetching ||
-    createExpense.isPending ||
-    updateExpense.isPending ||
-    deleteExpense.isPending
-
-  const categoryList = useMemo(() => categories.data ?? [], [categories.data])
-  const categoryNames = useMemo(
-    () =>
-      categoryList.length > 0
-        ? categoryList.map((category) => category.name)
-        : [...CATEGORY_NAMES],
-    [categoryList],
-  )
+  const busy = isFetching > 0 || isMutating > 0
+  const queryError = expensesError ?? summaryError
 
   const reloadMonth = useCallback(() => {
-    void refetchExpenses()
-    void refetchSummary()
-  }, [refetchExpenses, refetchSummary])
-
-  const actions = useMemo<LedgerActions>(
-    () => ({
-      createExpense: createExpenseAsync,
-      updateExpense: (id, payload) => updateExpenseAsync({ id, ...payload }),
-      deleteExpense: deleteExpenseAsync,
-      reportError: setActionError,
-      reloadMonth,
-    }),
-    [createExpenseAsync, updateExpenseAsync, deleteExpenseAsync, reloadMonth],
-  )
+    void queryClient.invalidateQueries({ queryKey: queryKeys.expenses.month(month) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.summary.month(month) })
+  }, [month, queryClient])
 
   const retry = useCallback(() => {
     setActionError(null)
@@ -100,33 +66,32 @@ export const LedgerPage = () => {
             </p>
           ) : null}
 
-          {actionError || expenses.isError || summary.isError ? (
+          {actionError || queryError ? (
             <ErrorBanner
-              message={actionError ?? errorMessage(expenses.error ?? summary.error)}
+              message={actionError ?? errorMessage(queryError)}
               onRetry={retry}
             />
           ) : null}
 
-          <SummarySection summary={summary.data} isLoading={summary.isLoading} />
+          <SummarySection month={month} onQueryError={setSummaryError} />
 
           {formOpen ? (
             <ExpenseFormSection
               key={formInstance}
               month={month}
-              categories={categoryList}
               expense={editingExpense}
-              submitting={createExpense.isPending || updateExpense.isPending}
-              actions={actions}
               onClose={closeForm}
+              onError={setActionError}
+              onReload={reloadMonth}
             />
           ) : null}
 
           <LedgerSection
-            categories={categoryNames}
-            expenses={expenses.data}
-            isLoading={expenses.isLoading}
-            actions={actions}
+            month={month}
             onEdit={openEditForm}
+            onError={setActionError}
+            onQueryError={setExpensesError}
+            onReload={reloadMonth}
           />
         </main>
       </div>
