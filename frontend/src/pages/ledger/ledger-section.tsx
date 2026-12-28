@@ -1,10 +1,9 @@
 import { memo, useCallback, useMemo, useState } from 'react'
-import { ApiError } from '../../api/client'
 import type { ExpenseDto } from '../../api/types'
 import { EmptyState } from '../../components/empty-state'
 import { ExpenseTable } from '../../components/expense-table'
 import { LedgerToolbar } from '../../components/ledger-toolbar'
-import { errorMessage } from '../../lib/errors'
+import { errorMessage, isNotFoundError } from '../../lib/errors'
 import {
   defaultSort,
   filterExpenses,
@@ -13,25 +12,22 @@ import {
   type SortField,
   type SortState,
 } from '../../lib/ledger'
+import type { LedgerActions } from './actions'
 
 type LedgerSectionProps = {
   categories: string[]
   expenses?: ExpenseDto[]
   isLoading: boolean
+  actions: LedgerActions
   onEdit: (expense: ExpenseDto) => void
-  onDelete: (id: number) => Promise<unknown>
-  onError: (message: string | null) => void
-  onRefresh: () => void
 }
 
 export const LedgerSection = memo(({
   categories,
   expenses,
   isLoading,
+  actions,
   onEdit,
-  onDelete,
-  onError,
-  onRefresh,
 }: LedgerSectionProps) => {
   const [query, setQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
@@ -68,29 +64,29 @@ export const LedgerSection = memo(({
 
   const handleDeleteRequest = useCallback(
     (id: number) => {
-      onError(null)
+      actions.reportError(null)
       setConfirmingId(id)
     },
-    [onError],
+    [actions],
   )
 
   const handleCancelDelete = useCallback(() => setConfirmingId(null), [])
 
   const handleDelete = useCallback(
     async (id: number) => {
-      onError(null)
+      actions.reportError(null)
       try {
-        await onDelete(id)
+        await actions.deleteExpense(id)
       } catch (error) {
-        onError(errorMessage(error))
-        if (error instanceof ApiError && error.status === 404) {
-          onRefresh()
+        actions.reportError(errorMessage(error))
+        if (isNotFoundError(error)) {
+          actions.reloadMonth()
         }
       } finally {
         setConfirmingId(null)
       }
     },
-    [onDelete, onError, onRefresh],
+    [actions],
   )
 
   return (

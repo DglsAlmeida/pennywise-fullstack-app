@@ -1,101 +1,65 @@
 import { memo, useState } from 'react'
-import { ApiError } from '../../api/client'
 import type { CategoryDto, ExpenseDto, ExpensePayload } from '../../api/types'
 import { ExpenseForm } from '../../components/expense-form'
-import { errorMessage } from '../../lib/errors'
+import { errorMessage, fieldErrors, isNotFoundError } from '../../lib/errors'
 import type { CategoryName, ExpenseFormValues } from '../../lib/validation'
+import type { LedgerActions } from './actions'
 
 type ExpenseFormSectionProps = {
   month: string
   categories: CategoryDto[]
   expense: ExpenseDto | null
   submitting: boolean
-  onCreate: (payload: ExpensePayload) => Promise<unknown>
-  onUpdate: (id: number, payload: ExpensePayload) => Promise<unknown>
+  actions: LedgerActions
   onClose: () => void
-  onError: (message: string | null) => void
-  onNotFound: () => void
 }
+
+const toPayload = (values: ExpenseFormValues): ExpensePayload => ({
+  description: values.description.trim(),
+  category: values.category,
+  date: values.date,
+  amount: Number(values.amount),
+})
 
 export const ExpenseFormSection = memo(({
   month,
   categories,
   expense,
   submitting,
-  onCreate,
-  onUpdate,
+  actions,
   onClose,
-  onError,
-  onNotFound,
 }: ExpenseFormSectionProps) => {
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
 
-  const applyServerErrors = (error: ApiError) => {
-    if (!error.errors) return
-    setServerErrors(
-      Object.fromEntries(
-        Object.entries(error.errors).map(([field, messages]) => [field, messages[0] ?? '']),
-      ),
-    )
-  }
-
-  const handleCreate = async (values: ExpenseFormValues) => {
-    setServerErrors({})
-    onError(null)
-    try {
-      await onCreate({
-        description: values.description.trim(),
-        category: values.category,
-        date: values.date,
-        amount: Number(values.amount),
-      })
-      onClose()
-    } catch (error) {
-      if (error instanceof ApiError && error.errors) {
-        applyServerErrors(error)
-        return
-      }
-      onError(errorMessage(error))
-    }
-  }
-
-  const handleUpdate = async (id: number, values: ExpenseFormValues) => {
-    setServerErrors({})
-    onError(null)
-    try {
-      await onUpdate(id, {
-        description: values.description.trim(),
-        category: values.category,
-        date: values.date,
-        amount: Number(values.amount),
-      })
-      onClose()
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        onClose()
-        onError(errorMessage(error))
-        onNotFound()
-        return
-      }
-      if (error instanceof ApiError && error.errors) {
-        applyServerErrors(error)
-        return
-      }
-      onError(errorMessage(error))
-    }
-  }
-
   const handleSubmit = async (values: ExpenseFormValues) => {
-    if (expense) {
-      await handleUpdate(expense.id, values)
-    } else {
-      await handleCreate(values)
+    setServerErrors({})
+    actions.reportError(null)
+    const payload = toPayload(values)
+    try {
+      if (expense) {
+        await actions.updateExpense(expense.id, payload)
+      } else {
+        await actions.createExpense(payload)
+      }
+      onClose()
+    } catch (error) {
+      if (expense && isNotFoundError(error)) {
+        onClose()
+        actions.reportError(errorMessage(error))
+        actions.reloadMonth()
+        return
+      }
+      const errors = fieldErrors(error)
+      if (errors) {
+        setServerErrors(errors)
+        return
+      }
+      actions.reportError(errorMessage(error))
     }
   }
 
   return (
     <ExpenseForm
-      key={expense ? expense.id : 'create'}
       mode={expense ? 'edit' : 'create'}
       month={month}
       categories={categories}

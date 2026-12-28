@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { ExpenseDto, ExpensePayload } from '../../api/types'
+import type { ExpenseDto } from '../../api/types'
 import { ErrorBanner } from '../../components/error-banner'
 import { Header } from '../../components/header'
 import { useCategories } from '../../features/categories/queries'
@@ -8,6 +8,7 @@ import { useExpenses, useSummary } from '../../features/expenses/queries'
 import { errorMessage } from '../../lib/errors'
 import { monthKeyLocal } from '../../lib/format'
 import { CATEGORY_NAMES } from '../../lib/validation'
+import type { LedgerActions } from './actions'
 import { ExpenseFormSection } from './expense-form-section'
 import { LedgerSection } from './ledger-section'
 import { SummarySection } from './summary-section'
@@ -27,6 +28,7 @@ export const LedgerPage = () => {
   const { mutateAsync: deleteExpenseAsync } = deleteExpense
 
   const [formOpen, setFormOpen] = useState(false)
+  const [formInstance, setFormInstance] = useState(0)
   const [editingExpense, setEditingExpense] = useState<ExpenseDto | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -38,18 +40,30 @@ export const LedgerPage = () => {
     updateExpense.isPending ||
     deleteExpense.isPending
 
+  const categoryList = useMemo(() => categories.data ?? [], [categories.data])
   const categoryNames = useMemo(
     () =>
-      categories.data && categories.data.length > 0
-        ? categories.data.map((category) => category.name)
+      categoryList.length > 0
+        ? categoryList.map((category) => category.name)
         : [...CATEGORY_NAMES],
-    [categories.data],
+    [categoryList],
   )
 
   const reloadMonth = useCallback(() => {
     void refetchExpenses()
     void refetchSummary()
   }, [refetchExpenses, refetchSummary])
+
+  const actions = useMemo<LedgerActions>(
+    () => ({
+      createExpense: createExpenseAsync,
+      updateExpense: (id, payload) => updateExpenseAsync({ id, ...payload }),
+      deleteExpense: deleteExpenseAsync,
+      reportError: setActionError,
+      reloadMonth,
+    }),
+    [createExpenseAsync, updateExpenseAsync, deleteExpenseAsync, reloadMonth],
+  )
 
   const retry = useCallback(() => {
     setActionError(null)
@@ -58,12 +72,14 @@ export const LedgerPage = () => {
 
   const openCreateForm = useCallback(() => {
     setEditingExpense(null)
+    setFormInstance((current) => current + 1)
     setFormOpen(true)
   }, [])
 
   const openEditForm = useCallback((expense: ExpenseDto) => {
     setEditingExpense(expense)
     setActionError(null)
+    setFormInstance((current) => current + 1)
     setFormOpen(true)
   }, [])
 
@@ -71,18 +87,6 @@ export const LedgerPage = () => {
     setFormOpen(false)
     setEditingExpense(null)
   }, [])
-
-  const handleCreate = useCallback(
-    (payload: ExpensePayload) => createExpenseAsync(payload),
-    [createExpenseAsync],
-  )
-
-  const handleUpdate = useCallback(
-    (id: number, payload: ExpensePayload) => updateExpenseAsync({ id, ...payload }),
-    [updateExpenseAsync],
-  )
-
-  const handleDelete = useCallback((id: number) => deleteExpenseAsync(id), [deleteExpenseAsync])
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -107,16 +111,13 @@ export const LedgerPage = () => {
 
           {formOpen ? (
             <ExpenseFormSection
-              key={editingExpense ? editingExpense.id : 'create'}
+              key={formInstance}
               month={month}
-              categories={categories.data ?? []}
+              categories={categoryList}
               expense={editingExpense}
               submitting={createExpense.isPending || updateExpense.isPending}
-              onCreate={handleCreate}
-              onUpdate={handleUpdate}
+              actions={actions}
               onClose={closeForm}
-              onError={setActionError}
-              onNotFound={reloadMonth}
             />
           ) : null}
 
@@ -124,10 +125,8 @@ export const LedgerPage = () => {
             categories={categoryNames}
             expenses={expenses.data}
             isLoading={expenses.isLoading}
+            actions={actions}
             onEdit={openEditForm}
-            onDelete={handleDelete}
-            onError={setActionError}
-            onRefresh={reloadMonth}
           />
         </main>
       </div>
